@@ -1,7 +1,8 @@
-<div class="min-h-screen bg-overlay py-4 sm:py-6 lg:py-8 px-3 sm:px-4 lg:px-8" 
+<div class="min-h-screen bg-overlay py-4 sm:py-6 lg:py-8 px-3 sm:px-4 lg:px-8 relative" 
      x-data="{ activeTab: 'overview' }" 
      x-init="init()">
 
+     <div class="relative z-10">
     <!-- Header Section -->
     <div class="max-w-7xl mx-auto mb-6 sm:mb-8">
         <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 hover-lift slide-in">
@@ -30,6 +31,16 @@
     <!-- Action Buttons & Tabs -->
     <div class="max-w-7xl mx-auto mb-6">
         <div class="flex flex-wrap gap-4">
+            <a href="{{ route('admin.usermanagement') }}" 
+               class="glass-card hover-lift rounded-xl p-4 py-5 transition-all duration-300 group inline-flex items-center space-x-3">
+                <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-200 flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7.864 4.243A7.5 7.5 0 0 1 19.5 10.5c0 2.92-.556 5.709-1.568 8.268M5.742 6.364A7.465 7.465 0 0 0 4.5 10.5a7.464 7.464 0 0 1-1.15 3.993m1.989 3.559A11.209 11.209 0 0 0 8.25 10.5a3.75 3.75 0 1 1 7.5 0c0 .527-.021 1.049-.064 1.565M12 10.5a14.94 14.94 0 0 1-3.6 9.75m6.633-4.596a18.666 18.666 0 0 1-2.485 5.33" />
+                      </svg>
+                </div>
+                <span class="text-white font-semibold text-lg">User Management</span>
+            </a>
+
             <a href="{{ route('admin.fullchargeview') }}" 
                class="glass-card hover-lift rounded-xl p-4 py-5 transition-all duration-300 group inline-flex items-center space-x-3">
                 <div class="w-8 h-8 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-200 flex-shrink-0">
@@ -42,14 +53,14 @@
             </a>
 
             <button @click="activeTab = 'overview'" 
-                    :class="activeTab === 'overview' ? 'bg-blue-600/80 text-white' : 'bg-white/20 text-blue-200 hover:bg-white/30'" 
-                    class="glass-card rounded-xl px-4 py-3 font-semibold text-lg transition-all duration-300">
+                    :class="activeTab === 'overview' ? 'bg-blue-600/80 text-white' : 'bg-white/20 text-blue-500 hover:bg-white/30'" 
+                    class="glass-card hover-lift rounded-xl font-black p-4 py-5 transition-all duration-300 group inline-flex items-center space-x-3">
                 Overview
             </button>
 
             <button @click="activeTab = 'inactive'" 
-                    :class="activeTab === 'inactive' ? 'bg-blue-600/80 text-white' : 'bg-white/20 text-blue-200 hover:bg-white/30'" 
-                    class="glass-card rounded-xl px-4 py-3 font-semibold text-lg transition-all duration-300">
+                    :class="activeTab === 'inactive' ? 'bg-blue-600/80 text-white' : 'bg-white/20 text-blue-500 hover:bg-white/30'" 
+                    class="glass-card hover-lift rounded-xl font-black p-4 py-5 transition-all duration-300 group inline-flex items-center space-x-3">
                 Inactive Families
             </button>
         </div>
@@ -244,9 +255,10 @@
                 <div class="glass-card rounded-xl p-4 sm:p-6 hover-lift h-full" wire:ignore>
                     <h3 class="text-base font-bold text-white mb-4 flex items-center">
                         <div class="w-8 h-8 bg-gradient-to-br from-green-400 to-green-600 rounded-lg flex items-center justify-center mr-3">
-                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2z"></path>
-                            </svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-width="2" d="M15.5 2A1.5 1.5 0 0 0 14 3.5v13a1.5 1.5 0 0 0 1.5 1.5h1a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 16.5 2h-1ZM9.5 6A1.5 1.5 0 0 0 8 7.5v9A1.5 1.5 0 0 0 9.5 18h1a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 10.5 6h-1ZM3.5 10A1.5 1.5 0 0 0 2 11.5v5A1.5 1.5 0 0 0 3.5 18h1A1.5 1.5 0 0 0 6 16.5v-5A1.5 1.5 0 0 0 4.5 10h-1Z" />
+                              </svg>
+                              
                         </div>
                         Transactions
                     </h3>
@@ -259,9 +271,11 @@
                 <div class="glass-card rounded-xl p-4 sm:p-6 hover-lift h-full" wire:ignore>
                     <h3 class="text-base font-bold text-white mb-4 flex items-center">
                         <div class="w-8 h-8 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-lg flex items-center justify-center mr-3">
-                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3-3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01"></path>
-                            </svg>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-width="2" d="m3.196 12.87-.825.483a.75.75 0 0 0 0 1.294l7.25 4.25a.75.75 0 0 0 .758 0l7.25-4.25a.75.75 0 0 0 0-1.294l-.825-.484-5.666 3.322a2.25 2.25 0 0 1-2.276 0L3.196 12.87Z" />
+                                <path stroke-width="2" d="m3.196 8.87-.825.483a.75.75 0 0 0 0 1.294l7.25 4.25a.75.75 0 0 0 .758 0l7.25-4.25a.75.75 0 0 0 0-1.294l-.825-.484-5.666 3.322a2.25 2.25 0 0 1-2.276 0L3.196 8.87Z" />
+                                <path stroke-width="2" d="M10.38 1.103a.75.75 0 0 0-.76 0l-7.25 4.25a.75.75 0 0 0 0 1.294l7.25 4.25a.75.75 0 0 0 .76 0l7.25-4.25a.75.75 0 0 0 0-1.294l-7.25-4.25Z" />
+                              </svg>                              
                         </div>
                         Average Charge
                     </h3>
@@ -308,6 +322,7 @@
             </div>
         </div>
     </div>
+    </div>
 
     <style>
         .bg-overlay {
@@ -316,6 +331,17 @@
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
+        }
+        .image-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%; /* Change from 144% to 100% */
+            background: rgba(1, 1, 1, 0.2);
+            pointer-events: none;
+            backdrop-filter: blur(8px);
+            z-index: auto;
         }
         
         .glass-card {
@@ -657,4 +683,5 @@
                     });
                 }
     </script>
+    <div class="image-overlay"></div>
 </div>

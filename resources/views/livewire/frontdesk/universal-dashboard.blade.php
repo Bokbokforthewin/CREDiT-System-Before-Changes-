@@ -1,4 +1,6 @@
-<div class="min-h-screen bg-overlay py-4 sm:py-6 lg:py-8 px-3 sm:px-4 lg:px-8">
+<div class="min-h-screen bg-overlay py-4 sm:py-6 lg:py-8 px-3 sm:px-4 lg:px-8 relative">
+
+    <div class="relative z-10"
     <!-- Header Section -->
     <div class="max-w-7xl mx-auto mb-6 sm:mb-8">
         <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 hover-lift slide-in">
@@ -72,6 +74,272 @@
                 <p class="text-xs sm:text-sm text-blue-200 text-center mt-3">Click Manual Entry if you don't have an
                     RFID card</p>
             </div>
+        </div>
+    </div>
+
+    <!-- Manual Charge Modal -->
+    <div x-data="{ showModal: $wire.entangle('showManualEntry') }" x-show="showModal" x-cloak x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0 scale-90" x-transition:enter-end="opacity-100 scale-100"
+        x-transition:leave="transition ease-in duration-300" x-transition:leave-start="opacity-100 scale-100"
+        x-transition:leave-end="opacity-0 scale-90"
+        class="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-60 backdrop-blur-sm p-4">
+        <div
+            class="bg-white/10 backdrop-blur-2xl border border-white/30 p-6 sm:p-8 lg:p-10 rounded-2xl sm:rounded-3xl shadow-2xl max-w-2xl w-full mx-auto hover-lift">
+            
+            <!-- Modal Header -->
+            <div class="text-center mb-6 sm:mb-8">
+                <div
+                    class="mx-auto w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center mb-4 sm:mb-6 shadow-lg">
+                    <svg class="w-8 h-8 sm:w-10 sm:h-10 text-white" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
+                        </path>
+                    </svg>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white mb-2 sm:mb-3">
+                    @if($modalStep == 1)
+                        Select Member
+                    @elseif($modalStep == 2)
+                        Charge Details
+                    @else
+                        Charge Successful
+                    @endif
+                </h2>
+                <p class="text-blue-200 text-base sm:text-lg">
+                    @if($modalStep == 1)
+                        Choose family and member for charge
+                    @elseif($modalStep == 2)
+                        Enter charge details
+                    @else
+                        Recent charges for this member
+                    @endif
+                </p>
+            </div>
+
+            <!-- Step 1: Family & Member Selection -->
+            @if ($modalStep == 1)
+                <div class="space-y-6">
+                    <!-- Family Search -->
+                    <div class="relative">
+                        <label class="block text-white font-semibold mb-2 sm:mb-3 text-base sm:text-lg">Search Family</label>
+                        <input wire:model.live.debounce.300ms="family_search" type="text"
+                            class="w-full glass-input rounded-lg sm:rounded-xl px-4 sm:px-6 py-3 sm:py-4 text-white placeholder-blue-200 focus:outline-none text-base sm:text-lg"
+                            placeholder="Type family name to search..." autocomplete="off" autofocus>
+
+                        <!-- Family Search Dropdown -->
+                        @if ($showFamilyDropdown && count($filteredFamilies) > 0)
+                            <div
+                                class="absolute z-10 w-full glass-card border border-white/30 rounded-lg sm:rounded-xl shadow-2xl mt-2 max-h-60 overflow-y-auto custom-scrollbar">
+                                @foreach ($filteredFamilies as $family)
+                                    <button
+                                        wire:click="selectFamily({{ $family->id }}, '{{ $family->family_name }}')"
+                                        class="w-full px-4 sm:px-6 py-1 sm:py-2 text-left text-black hover:bg-white/20 bg-gradient-to-br from-white/90 to-white/90 transition-colors duration-200 first:rounded-t-lg first:sm:rounded-t-xl last:rounded-b-lg last:sm:rounded-b-xl">
+                                        <p class="font-medium text-base">{{ $family->family_name }}</p>
+                                        {{-- <p class="text-xs sm:text-sm text-black-200">Family ID: {{ $family->id }}</p> --}}
+                                    </button>
+                                @endforeach
+                            </div>
+                        @elseif($showFamilyDropdown && !empty($family_search) && count($filteredFamilies) == 0)
+                            <div
+                                class="absolute z-10 w-full glass-card border border-white/30 rounded-lg sm:rounded-xl shadow-xl mt-2">
+                                <div class="px-4 sm:px-6 py-3 sm:py-4 text-blue-200 text-sm sm:text-base">
+                                    No families found matching "{{ $family_search }}"
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+
+                    <!-- Member Selection -->
+                    <div>
+                        <label class="block text-white font-semibold mb-2 sm:mb-3 text-base sm:text-lg">Select Member</label>
+                        <div class="relative">
+                            <select wire:model.live="selected_member_id"
+                                class="w-full glass-input rounded-lg sm:rounded-xl pl-4 pr-12 py-3 sm:py-4 text-white focus:outline-none text-base sm:text-lg appearance-none bg-white/20">
+                                <option value="" class="text-black">-- Choose Member --</option>
+                                @foreach ($familyMembers as $fm)
+                                    <option value="{{ $fm->id }}" class="text-black">
+                                        {{ $fm->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/70">
+                                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Member Status Information -->
+                    @if ($selected_member_id)
+                        <div class="glass-card bg-white/5 rounded-xl p-4 sm:p-6">
+                            <h4 class="text-white font-semibold mb-3 text-lg">Member Information</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="text-center p-3 rounded-lg {{ $isRestricted ? 'bg-red-900/40 border border-red-500/50' : 'bg-green-900/40 border border-green-500/50' }}">
+                                    <span class="text-white text-sm block mb-1">Status</span>
+                                    <span class="text-xl font-bold {{ $isRestricted ? 'text-red-400' : 'text-green-400' }}">
+                                        {{ $memberRestrictionStatus ?? 'Checking...' }}
+                                    </span>
+                                </div>
+                                <div class="text-center p-3 rounded-lg bg-blue-900/40 border border-blue-500/50">
+                                    <span class="text-white text-sm block mb-1">Spending Limit</span>
+                                    <span class="text-xl font-bold text-blue-300">
+                                        {{ $memberSpendingLimit ?? 'Checking...' }}
+                                    </span>
+                                </div>
+                            </div>
+                            @if ($isRestricted)
+                                <div class="mt-3 p-3 bg-red-900/30 rounded-lg border border-red-500/30">
+                                    <p class="text-red-300 text-sm text-center">
+                                        <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.728-.833-2.498 0L3.316 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                                        </svg>
+                                        This member is restricted from charging in this department.
+                                    </p>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+
+                    <!-- Step 1 Buttons -->
+                    <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4">
+                        <button wire:click="cancelManualCharge"
+                            class="flex-1 bg-gradient-to-r from-gray-600 to-gray-700 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-lg sm:rounded-xl hover:from-gray-700 hover:to-gray-800 transition-all duration-200 font-semibold text-base sm:text-lg">
+                            Cancel
+                        </button>
+                        <button wire:click="continueToChargeDetails"
+                            class="flex-1 bg-gradient-to-r from-yellow-500 to-yellow-600 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-lg sm:rounded-xl hover:from-yellow-600 hover:to-yellow-700 transition-all duration-200 font-semibold text-base sm:text-lg {{ $isRestricted || !$selected_family_id || !$selected_member_id ? 'opacity-50 cursor-not-allowed' : '' }}"
+                            {{ $isRestricted || !$selected_family_id || !$selected_member_id ? 'disabled' : '' }}>
+                            Continue
+                        </button>
+                    </div>
+                </div>
+            @endif
+
+            <!-- Step 2: Charge Details -->
+            @if ($modalStep == 2 && $member)
+                <div class="space-y-6">
+                    <!-- Charge Inputs -->
+                    <div class="grid grid-cols-1 gap-4 sm:gap-6">
+                        <div>
+                            <label class="block text-white font-semibold mb-2 sm:mb-3 text-base sm:text-lg">Description</label>
+                            <input wire:model="description" type="text"
+                                class="w-full glass-input rounded-lg sm:rounded-xl px-4 sm:px-6 py-3 sm:py-4 text-white placeholder-blue-200 focus:outline-none text-base sm:text-lg"
+                                placeholder="Enter charge description" autofocus>
+                        </div>
+
+                        <div>
+                            <label class="block text-white font-semibold mb-2 sm:mb-3 text-base sm:text-lg">Price (₱)</label>
+                            <input wire:model="price" type="number" step="0.01"
+                                class="w-full glass-input rounded-lg sm:rounded-xl px-4 sm:px-6 py-3 sm:py-4 text-white placeholder-blue-200 focus:outline-none text-base sm:text-lg"
+                                placeholder="0.00">
+                        </div>
+                    </div>
+
+                    <!-- Step 2 Buttons -->
+                    <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4">
+                        <button wire:click="backToMemberSelection"
+                            class="flex-1 bg-gradient-to-r from-gray-600 to-gray-700 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-lg sm:rounded-xl hover:from-gray-700 hover:to-gray-800 transition-all duration-200 font-semibold text-base sm:text-lg">
+                            Back
+                        </button>
+                        <button wire:click="submitCharge"
+                            class="flex-1 bg-gradient-to-r from-purple-600 to-purple-700 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-lg sm:rounded-xl hover:from-purple-700 hover:to-purple-800 transition-all duration-200 font-semibold text-base sm:text-lg">
+                            Submit Charge
+                        </button>
+                    </div>
+                </div>
+            @endif
+
+            @if ($modalStep == 3)
+    <div class="space-y-6">
+        <!-- Recent Charges -->
+        @if (count($charges) > 0)
+            <div class="glass-card rounded-2xl overflow-hidden">
+                <div class="p-4 sm:p-6 border-b border-white/20">
+                    <h3 class="text-lg sm:text-xl font-bold text-white flex items-center">
+                        <div class="w-6 h-6 sm:w-8 sm:h-8 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg flex items-center justify-center mr-2 sm:mr-3">
+                            <svg class="w-3 h-3 sm:w-4 sm:h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                            </svg>
+                        </div>
+                        Recent Charges
+                    </h3>
+                </div>
+                
+                <!-- Mobile Cards View -->
+                <div class="sm:hidden divide-y divide-white/10">
+                    @foreach ($charges as $c)
+                        <div class="p-4 hover:bg-white/5 transition-colors duration-200">
+                            <div class="flex justify-between items-start mb-2">
+                                <div class="text-white font-medium text-sm">
+                                    {{ \Carbon\Carbon::parse($c->charge_datetime)->format('M d, Y') }}
+                                </div>
+                                <div class="text-green-400 font-semibold text-sm">
+                                    ₱{{ number_format($c->price, 2) }}
+                                </div>
+                            </div>
+                            <div class="text-white text-sm mb-2 break-words">
+                                {{ $c->description }}
+                            </div>
+                            <div class="text-blue-200 text-xs">
+                                {{ $c->member->name }}
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                <!-- Desktop Table View -->
+                <div class="hidden sm:block overflow-x-auto">
+                    <table class="min-w-full">
+                        <thead class="bg-white/5">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-blue-200 uppercase tracking-wider">Date</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-blue-200 uppercase tracking-wider">Description</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-blue-200 uppercase tracking-wider">Price</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-blue-200 uppercase tracking-wider">Member</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/10">
+                            @foreach ($charges as $c)
+                                <tr class="hover:bg-white/5 transition-colors duration-200">
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-white">
+                                        {{ \Carbon\Carbon::parse($c->charge_datetime)->format('M d, Y') }}
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-white">
+                                        <div class="max-w-xs break-words">{{ $c->description }}</div>
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-green-400 font-semibold">
+                                        ₱{{ number_format($c->price, 2) }}
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap text-sm text-white">
+                                        {{ $c->member->name }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @else
+            <!-- No Charges State -->
+            <div class="glass-card rounded-2xl p-6 text-center">
+                <svg class="w-12 h-12 text-blue-300 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                <p class="text-blue-200 text-sm">No recent charges found</p>
+            </div>
+        @endif
+
+        <!-- Back Button -->
+        <div class="pt-2">
+            <button wire:click="resetManualCharge"
+                class="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white px-4 py-3 sm:px-6 sm:py-4 rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-semibold text-base shadow-lg hover:shadow-xl min-h-[44px]">
+                Back to Home
+            </button>
+        </div>
+    </div>
+@endif
         </div>
     </div>
 
@@ -153,102 +421,7 @@
         </div>
     </div>
 
-<!-- Manual Entry Section -->
-@if ($showManualEntry)
-    <div class="max-w-7xl mx-auto mb-6 sm:mb-8">
-        <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 hover-lift">
-            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 sm:mb-8 gap-4">
-                <h3 class="text-xl sm:text-2xl font-bold text-white flex items-center">
-                    <div
-                        class="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center mr-3 sm:mr-4 flex-shrink-0">
-                        <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" stroke="currentColor"
-                            viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z">
-                            </path>
-                        </svg>
-                    </div>
-                    Manual Charge Entry
-                </h3>
-                <button wire:click="resetToRfidScan"
-                    class="text-yellow-400 hover:text-yellow-300 font-semibold text-base sm:text-lg transition-colors duration-200 flex items-center whitespace-nowrap">
-                    <svg class="w-4 h-4 sm:w-5 sm:h-5 mr-2 flex-shrink-0" fill="none" stroke="currentColor"
-                        viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-                    </svg>
-                    Back to RFID Scan
-                </button>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                <div class="relative">
-                    <label class="block text-white font-semibold mb-2 sm:mb-3 text-base sm:text-lg">Search
-                        Family</label>
-                    <input wire:model.live.debounce.300ms="family_search" type="text"
-                        class="w-full glass-input rounded-lg sm:rounded-xl px-4 sm:px-6 py-3 sm:py-4 text-white placeholder-blue-200 focus:outline-none text-base sm:text-lg"
-                        placeholder="Type family name to search..." autocomplete="off">
-
-                    <!-- Family Search Dropdown -->
-                    @if ($showFamilyDropdown && count($filteredFamilies) > 0)
-                        <div
-                            class="absolute z-10 w-full glass-card border border-white/30 rounded-lg sm:rounded-xl shadow-2xl mt-2 max-h-60 overflow-y-auto">
-                            @foreach ($filteredFamilies as $family)
-                                <button
-                                    wire:click="selectFamily({{ $family->id }}, '{{ $family->family_name }}')"
-                                    class="w-full px-4 sm:px-6 py-3 sm:py-4 text-left text-white hover:bg-white/20 transition-colors duration-200 first:rounded-t-lg first:sm:rounded-t-xl last:rounded-b-lg last:sm:rounded-b-xl">
-                                    <p class="font-medium text-base">{{ $family->family_name }}</p>
-                                    <p class="text-xs sm:text-sm text-blue-200">Family ID: {{ $family->id }}</p>
-                                </button>
-                            @endforeach
-                        </div>
-                    @elseif($showFamilyDropdown && !empty($family_search) && count($filteredFamilies) == 0)
-                        <div
-                            class="absolute z-10 w-full glass-card border border-white/30 rounded-lg sm:rounded-xl shadow-xl mt-2">
-                            <div class="px-4 sm:px-6 py-3 sm:py-4 text-blue-200 text-sm sm:text-base">
-                                No families found matching "{{ $family_search }}"
-                            </div>
-                        </div>
-                    @endif
-                </div>
-
-                @if ($selected_family_id)
-                    <div>
-                        <label class="block text-white font-semibold mb-2 sm:mb-3 text-base sm:text-lg">Select
-                            Member</label>
-                        <div class="relative">
-                            <select wire:model.lazy="selected_member_id"
-                                class="w-full glass-input rounded-lg sm:rounded-xl pl-4 pr-12 py-3 sm:py-4 text-white focus:outline-none text-base sm:text-lg appearance-none bg-white/20">
-                                <option value="" class="text-black">-- Choose Member --</option>
-                                @foreach ($familyMembers as $fm)
-                                    @php
-                                        // Calculate rule, limit, and status for display in the option text
-                                        $rule = $fm->rules->firstWhere('department_id', auth()->user()->department_id);
-                                        $spending_limit_text = $rule && $rule->spending_limit !== null ? '₱' . number_format($rule->spending_limit, 2) : 'None';
-                                        $status_text = $rule && $rule->is_restricted ? 'Restricted' : 'Allowed';
-                                    @endphp
-                                    <option value="{{ $fm->id }}" class="text-black">
-                                        {{ $fm->name }} 
-                                    </option>
-                                @endforeach
-                            </select>
-                            <!-- Custom dropdown indicator to maintain styling -->
-                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/70">
-                                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                </svg>
-                            </div>
-                        </div>
-                    </div>
-                @endif
-            </div>
-        </div>
-    </div>
-@endif
-
-<!-- Removed the redundant Member Information card that was here -->
-
-@if ($member)
+    @if ($member)
     <!-- Charge Details with Highly Visible Member Status/Limit -->
     <div class="max-w-7xl mx-auto mb-6 sm:mb-8">
         <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 hover-lift">
@@ -325,8 +498,7 @@
             </div>
         </div>
     </div>
-@endif
-
+    @endif
 
     <!-- Charge Confirmation Modal -->
     @if ($showConfirmationModal)
@@ -543,6 +715,78 @@
         </div>
     @endif
 
+        <!-- Charts Section -->
+<div class="max-w-7xl mx-auto mb-6 sm:mb-8" wire:ignore>
+    <div class="glass-card rounded-2xl sm:rounded-3xl p-6 sm:p-8 lg:p-10 shadow-2xl hover-lift">
+        <!-- First Row - 2 Charts -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
+            <!-- Monthly Transactions Chart -->
+            <div class="bg-white/10 rounded-xl p-4 sm:p-6 border border-white/10 h-full">
+                <h3 class="text-base font-bold text-white mb-4 flex items-center">
+                    <div class="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-600 rounded-lg flex items-center justify-center mr-3">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                    </div>
+                    Monthly Transactions
+                </h3>
+                <div class="h-48">
+                    <canvas id="monthlyTransactionsChart" class="w-full h-full"></canvas>
+                </div>
+            </div>
+
+            <!-- Daily Amount Chart -->
+            <div class="bg-white/10 rounded-xl p-4 sm:p-6 border border-white/10 h-full">
+                <h3 class="text-base font-bold text-white mb-4 flex items-center">
+                    <div class="w-8 h-8 bg-gradient-to-br from-green-400 to-green-600 rounded-lg flex items-center justify-center mr-3">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
+                        </svg>
+                    </div>
+                    Total Amount Charged Daily
+                </h3>
+                <div class="h-48">
+                    <canvas id="dailyAmountChart" class="w-full h-full"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Second Row - 2 Charts -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <!-- Monthly Total Chart -->
+            <div class="bg-white/10 rounded-xl p-4 sm:p-6 border border-white/10 h-full">
+                <h3 class="text-base font-bold text-white mb-4 flex items-center">
+                    <div class="w-8 h-8 bg-gradient-to-br from-purple-400 to-purple-600 rounded-lg flex items-center justify-center mr-3">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                        </svg>
+                    </div>
+                    Total Amount Charged Monthly
+                </h3>
+                <div class="h-48">
+                    <canvas id="monthlyTotalChart" class="w-full h-full"></canvas>
+                </div>
+            </div>
+
+            <!-- Top Families Chart -->
+            <div class="bg-white/10 rounded-xl p-4 sm:p-6 border border-white/10 h-full">
+                <h3 class="text-base font-bold text-white mb-4 flex items-center">
+                    <div class="w-8 h-8 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-lg flex items-center justify-center mr-3">
+                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                    </div>
+                    Top 5 Families this Month
+                </h3>
+                <div class="h-48">
+                    <canvas id="topFamiliesChart" class="w-full h-full"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+    </div>
+
     <style>
         .bg-overlay {
             background-image: url("{{ asset('images/bg_cpac.png') }}");
@@ -550,6 +794,17 @@
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
+        }
+        .image-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%; /* Change from 144% to 100% */
+            background: rgba(1, 1, 1, 0.2);
+            pointer-events: none;
+            backdrop-filter: blur(8px);
+            z-index: auto;
         }
 
         .glass-card {
@@ -568,6 +823,25 @@
             background: rgba(255, 255, 255, 0.2);
             border-color: rgba(251, 191, 36, 0.8);
             box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.2);
+        }
+
+        /* Custom scrollbar for recent charges */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
         }
 
         .gradient-button {
@@ -674,51 +948,166 @@
         }
     </style>
 
-    <script>
-        // Update time and date
-        function updateTime() {
-            const now = new Date();
-            const timeElement = document.getElementById('current-time');
-            const dateElement = document.getElementById('current-date');
-
-            if (timeElement) {
-                timeElement.textContent = now.toLocaleTimeString('en-US', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                });
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Chart 1: Monthly Transactions
+    const monthlyTransactionsCtx = document.getElementById('monthlyTransactionsChart');
+    if (monthlyTransactionsCtx) {
+        new Chart(monthlyTransactionsCtx, {
+            type: 'bar',
+            data: {
+                labels: @json($chartMonthlyTransactions->pluck('month')),
+                datasets: [{
+                    label: 'Transactions',
+                    data: @json($chartMonthlyTransactions->pluck('count')),
+                    backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                    borderColor: 'rgba(59, 130, 246, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: '#93c5fd' },
+                        grid: { color: 'rgba(255,255,255,0.1)' }
+                    },
+                    x: {
+                        ticks: { color: '#93c5fd' },
+                        grid: { color: 'rgba(255,255,255,0.1)' }
+                    }
+                },
+                plugins: {
+                    legend: { labels: { color: '#93c5fd' } }
+                }
             }
+        });
+    }
 
-            if (dateElement) {
-                dateElement.textContent = now.toLocaleDateString('en-US', {
-                    weekday: 'long',
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric'
-                });
+    // Chart 2: Daily Amount
+    const dailyAmountCtx = document.getElementById('dailyAmountChart');
+    if (dailyAmountCtx) {
+        const dailyLabels = @json($chartDailyAmount->pluck('date'));
+        const formattedDailyLabels = dailyLabels.map(date => {
+            const d = new Date(date);
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        });
+        
+        new Chart(dailyAmountCtx, {
+            type: 'line',
+            data: {
+                labels: formattedDailyLabels,
+                datasets: [{
+                    label: 'Amount',
+                    data: @json($chartDailyAmount->pluck('total')),
+                    backgroundColor: 'rgba(34, 197, 94, 0.2)',
+                    borderColor: 'rgba(34, 197, 94, 1)',
+                    borderWidth: 2,
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: '#93c5fd' },
+                        grid: { color: 'rgba(255,255,255,0.1)' }
+                    },
+                    x: {
+                        ticks: { color: '#93c5fd' },
+                        grid: { color: 'rgba(255,255,255,0.1)' }
+                    }
+                },
+                plugins: {
+                    legend: { labels: { color: '#93c5fd' } }
+                }
             }
-        }
+        });
+    }
 
-        // Initialize time display
-        updateTime();
-        setInterval(updateTime, 1000);
+    // Chart 3: Monthly Total
+    const monthlyTotalCtx = document.getElementById('monthlyTotalChart');
+    if (monthlyTotalCtx) {
+        new Chart(monthlyTotalCtx, {
+            type: 'line',
+            data: {
+                labels: @json($chartMonthlyTotal->pluck('month')),
+                datasets: [{
+                    label: 'Total Amount',
+                    data: @json($chartMonthlyTotal->pluck('total')),
+                    backgroundColor: 'rgba(168, 85, 247, 0.2)',
+                    borderColor: 'rgba(168, 85, 247, 1)',
+                    borderWidth: 2,
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: '#93c5fd' },
+                        grid: { color: 'rgba(255,255,255,0.1)' }
+                    },
+                    x: {
+                        ticks: { color: '#93c5fd' },
+                        grid: { color: 'rgba(255,255,255,0.1)' }
+                    }
+                },
+                plugins: {
+                    legend: { labels: { color: '#93c5fd' } }
+                }
+            }
+        });
+    }
 
-        // // Auto-hide flash messages after 5 seconds
-        // document.addEventListener('DOMContentLoaded', function() {
-        //     const flashMessages = document.querySelectorAll('[class*="fixed top-4 right-4"]');
-        //     flashMessages.forEach(message => {
-        //         setTimeout(() => {
-        //             message.style.opacity = '0';
-        //             message.style.transform = 'translateX(100%)';
-        //             setTimeout(() => {
-        //                 message.remove();
-        //             }, 300);
-        //         }, 5000);
-        //     });
-        // });
-
-        // Improve mobile touch experience
-        if ('ontouchstart' in window) {
-            document.body.classList.add('touch-device');
-        }
-    </script>
+    // Chart 4: Top Families
+    const topFamiliesCtx = document.getElementById('topFamiliesChart');
+    if (topFamiliesCtx) {
+        new Chart(topFamiliesCtx, {
+            type: 'doughnut',
+            data: {
+                labels: @json($chartTopFamilies->pluck('family_name')),
+                datasets: [{
+                    data: @json($chartTopFamilies->pluck('charge_count')),
+                    backgroundColor: [
+                        'rgba(245, 158, 11, 0.6)',
+                        'rgba(234, 88, 12, 0.6)',
+                        'rgba(220, 38, 38, 0.6)',
+                        'rgba(185, 28, 28, 0.6)',
+                        'rgba(153, 27, 27, 0.6)'
+                    ],
+                    borderColor: [
+                        'rgba(245, 158, 11, 1)',
+                        'rgba(234, 88, 12, 1)',
+                        'rgba(220, 38, 38, 1)',
+                        'rgba(185, 28, 28, 1)',
+                        'rgba(153, 27, 27, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { color: '#93c5fd' }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+    <div class="image-overlay"></div>
 </div>

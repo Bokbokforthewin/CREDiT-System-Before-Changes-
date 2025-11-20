@@ -17,6 +17,9 @@ class Charge extends Model
         'family_id',
         'family_member_id',
         'department_id',
+        'billing_cycle',       // ADD THIS
+        'preparation_started_at', // ADD THIS
+        'processed_at',        // ADD THIS
     ];
 
     public function member()

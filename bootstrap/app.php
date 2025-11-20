@@ -16,4 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
+    })
+    ->withSchedule(function (\Illuminate\Console\Scheduling\Schedule $schedule) {
+        // ADD THIS LINE for charge preparation processing
+        $schedule->command('charges:process-preparation')->everyMinute();
     })->create();

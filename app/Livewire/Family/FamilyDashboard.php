@@ -53,6 +53,9 @@ class FamilyDashboard extends Component
                 
                 // Load family members
                 $this->family_members = $this->family->members;
+                
+                // Load dashboard data
+                $this->loadDashboardData();
             }
             
             // Check if user is family head
@@ -62,6 +65,47 @@ class FamilyDashboard extends Component
             abort(403, 'Access Denied: Your account is not configured as a Family Head or linked to a Family Account.');
         }
     }
+
+    public function loadDashboardData()
+    {
+        if (!$this->family) {
+            return;
+        }
+
+        $now = Carbon::now();
+        $lastMonth = Carbon::now()->subMonth();
+
+        // 1. Last Charge
+        $lastCharge = Charge::where('family_id', $this->family->id)
+            ->with('member')
+            ->latest('charge_datetime')
+            ->first();
+
+        $this->lastCharge = $lastCharge ? [
+            'member_name' => $lastCharge->member ? $lastCharge->member->name : 'Unknown Member',
+            'date' => Carbon::parse($lastCharge->charge_datetime),
+            'amount' => $lastCharge->price // Changed from amount to price
+        ] : null;
+
+        // 2. Monthly Transactions Count
+        $this->monthlyTransactionsCount = Charge::where('family_id', $this->family->id)
+            ->whereYear('charge_datetime', $now->year)
+            ->whereMonth('charge_datetime', $now->month)
+            ->count();
+
+        // 3. Last Month Total - using price instead of amount
+        $this->lastMonthTotal = Charge::where('family_id', $this->family->id)
+            ->whereYear('charge_datetime', $lastMonth->year)
+            ->whereMonth('charge_datetime', $lastMonth->month)
+            ->sum('price'); // Changed from amount to price
+
+        // 4. Current Month Total - using price instead of amount
+        $this->currentMonthTotal = Charge::where('family_id', $this->family->id)
+            ->whereYear('charge_datetime', $now->year)
+            ->whereMonth('charge_datetime', $now->month)
+            ->sum('price'); // Changed from amount to price
+    }
+
 
     // Computed property to fetch charges based on filters
     public function getChargesProperty()
@@ -143,6 +187,11 @@ class FamilyDashboard extends Component
     {
         return view('livewire.family.family-dashboard', [
             'charges' => $this->getChargesProperty(),  // Explicitly call the computed property
+            'lastCharge' => $this->lastCharge,
+        'monthlyTransactionsCount' => $this->monthlyTransactionsCount,
+        'lastMonthTotal' => $this->lastMonthTotal,
+        'currentMonthTotal' => $this->currentMonthTotal,
+
         ])->layout('layouts.app');
     }
 }

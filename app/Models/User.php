@@ -9,10 +9,11 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Jetstream\HasProfilePhoto;
 use Laravel\Sanctum\HasApiTokens;
+use App\Traits\Auditable;
 
 class User extends Authenticatable
 {
-    use HasApiTokens;
+    use HasApiTokens, Auditable;
 
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory;

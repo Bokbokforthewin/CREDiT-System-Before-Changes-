@@ -1,6 +1,8 @@
-<div class="min-h-screen bg-overlay py-4 sm:py-6 lg:py-8 px-3 sm:px-4 lg:px-8" 
+<div class="min-h-screen bg-overlay py-4 sm:py-6 lg:py-8 px-3 sm:px-4 lg:px-8 relative" 
      x-data="familyDashboardManager()" 
      x-init="init()">
+
+     <div class="relative z-10">
 
     <!-- Header Section -->
     <div class="max-w-7xl mx-auto mb-6 sm:mb-8">
@@ -42,36 +44,86 @@
                 </div>
                 <span class="text-white font-semibold text-base">Edit Limits & Restrictions</span>
             </a>
-
-            @if ($hasFamilyMember && $charges->isNotEmpty())
-                <!-- Total Charges Card -->
-                <div class="glass-card rounded-xl px-4 py-3 flex items-center space-x-3">
-                    <div class="w-8 h-8 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                        </svg>
-                    </div>
-                    <div>
-                        <span class="text-blue-200 text-xs block">Total Charges</span>
-                        <span class="text-white font-semibold text-lg">{{ $charges->count() }} records</span>
-                    </div>
+            <a href="{{ route('family.managefamilymember') }}" 
+               class="glass-card hover-lift rounded-xl px-4 py-3 transition-all duration-300 group inline-flex items-center space-x-3">
+                <div class="w-8 h-8 bg-gradient-to-br from-pink-500 to-pink-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-200 flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-width="2" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
+                      </svg>                      
                 </div>
-
-                <!-- Total Amount Card -->
-                <div class="glass-card rounded-xl px-4 py-3 flex items-center space-x-3">
-                    <div class="w-8 h-8 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <svg class="text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                        </svg>                          
-                    </div>
-                    <div>
-                        <span class="text-blue-200 text-xs block">Total Amount</span>
-                        <span class="text-white font-semibold text-lg">₱{{ number_format($charges->sum('price'), 2) }}</span>
-                    </div>
-                </div>
-            @endif
+                <span class="text-white font-semibold text-base">Family Management</span>
+            </a>
         </div>
     </div>
+
+   <!-- Stats Cards -->
+<div class="max-w-7xl mx-auto mb-8">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <!-- Last Charge Card -->
+        @if($lastCharge)
+        <div class="glass-card rounded-xl p-4 sm:p-6 hover-lift h-full">
+            <div class="flex items-center space-x-4 h-full">
+                <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-blue-200 text-sm font-medium">Last Charge By</p>
+                    <p class="text-white text-base font-bold truncate">{{ $lastCharge['member_name'] }}</p>
+                    <p class="text-purple-400 text-sm font-semibold">{{ $lastCharge['date']->diffForHumans() }}</p>
+                </div>
+            </div>
+        </div>
+        @endif
+
+        <!-- Monthly Transactions Count Card -->
+        <div class="glass-card rounded-xl p-4 sm:p-6 hover-lift h-full">
+            <div class="flex items-center space-x-4 h-full">
+                <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01"></path>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-blue-200 text-sm font-medium">This Month's Transactions</p>
+                    <p class="text-white text-xl sm:text-2xl font-bold">{{ $monthlyTransactionsCount }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Current Month Total Card -->
+        <div class="glass-card rounded-xl p-4 sm:p-6 hover-lift h-full">
+            <div class="flex items-center space-x-4 h-full">
+                <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-width="2" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z" />
+                      </svg>
+                      
+                </div>
+                <div class="min-w-0">
+                    <p class="text-blue-200 text-sm font-medium">This Month Total</p>
+                    <p class="text-white text-xl sm:text-2xl font-bold">₱{{ number_format($currentMonthTotal, 2) }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Last Month Total Card -->
+        <div class="glass-card rounded-xl p-4 sm:p-6 hover-lift h-full">
+            <div class="flex items-center space-x-4 h-full">
+                <div class="w-12 h-12 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round"  stroke-width="2" stroke-linejoin="round" d="m15 15 6-6m0 0-6-6m6 6H9a6 6 0 0 0 0 12h3" />
+                      </svg>                      
+                </div>
+                <div class="min-w-0">
+                    <p class="text-blue-200 text-sm font-medium">Last Month Total</p>
+                    <p class="text-white text-xl sm:text-2xl font-bold">₱{{ number_format($lastMonthTotal, 2) }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
     @if (!$hasFamilyMember)
         <!-- No Family Warning -->
@@ -306,6 +358,7 @@
             </div>
         </div>
     @endif
+    </div>
 
 
     <style>
@@ -315,6 +368,19 @@
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
+            position: relative;
+        }
+
+        .bg-overlay::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(1, 1, 1, 0.2);
+            backdrop-filter: blur(8px);
+            z-index: 0;
         }
         
         .glass-card {
@@ -432,4 +498,5 @@
             }
         }
     </script>
+    <div class="image-overlay"></div>
 </div>

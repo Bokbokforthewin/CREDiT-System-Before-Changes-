@@ -1,6 +1,8 @@
-<div class="min-h-screen bg-overlay py-4 sm:py-6 lg:py-8 px-3 sm:px-4 lg:px-8" 
+<div class="min-h-screen bg-overlay py-4 sm:py-6 lg:py-8 px-3 sm:px-4 lg:px-8 relative" 
      x-data="chargeManagementManager()" 
      x-init="init()">
+
+     <div class="relative z-10"
 
     <!-- Header Section -->
     <div class="max-w-7xl mx-auto mb-6 sm:mb-8">
@@ -8,7 +10,7 @@
             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6">
                 <div class="flex items-center space-x-3 sm:space-x-6 w-full sm:w-auto">
                     <div class="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-green-400 to-green-500 rounded-xl sm:rounded-2xl flex items-center justify-center shadow-xl flex-shrink-0">
-                        <svg class="w-8 h-8 sm:w-10 sm:h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-10 h-10 sm:w-12 sm:h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
                         </svg>
                     </div>
@@ -45,7 +47,7 @@
             <button wire:click="confirmPrepareCharges"
                     @if(!$canPrepareCharges) disabled @endif
                     :class="!$canPrepareCharges ? 'opacity-50 cursor-not-allowed' : 'hover-lift'"
-                    class="glass-card rounded-xl px-4 py-3 transition-all duration-300 inline-flex items-center space-x-3">
+                    class="glass-card hover-lift hover:bg-purple-800/50 rounded-xl px-4 py-3 transition-all duration-300 inline-flex items-center space-x-3">
                 <div class="w-8 h-8 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg flex items-center justify-center flex-shrink-0">
                     <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
@@ -62,6 +64,50 @@
                     <span class="text-blue-200 text-sm">For billing processing</span>
                 </div>
             </button>
+
+             <!-- Cancel Preparation Button -->
+            @if($preparingChargesCount > 0)
+            <button wire:click="cancelChargesPreparation"
+                    class="hover-lift  bg-red-500/50  hover:bg-red-600/50 rounded-xl px-4 py-3 transition-all duration-300 inline-flex items-center space-x-3">
+                <div class="w-8 h-8 bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </div>
+                <div class="text-left">
+                    <span class="text-white font-bold text-xl block">
+                        Cancel Preparation ({{ $preparingChargesCount }})
+                    </span>
+                    <!-- Simple Countdown -->
+                    <div class="text-red-500 text-sm font-black" 
+                        wire:poll.1s>
+                        @php
+                            // Use the first preparing charge for timer (lighter query)
+                            $firstCharge = \App\Models\Charge::where('department_id', $department->id)
+                                ->whereNotNull('preparation_started_at')
+                                ->whereNull('billing_cycle')
+                                ->whereNull('processed_at')
+                                ->orderBy('preparation_started_at', 'asc')
+                                ->first();
+                            
+                            if ($firstCharge) {
+                                $deadline = \Carbon\Carbon::parse($firstCharge->preparation_started_at)->addHour();
+                                $remainingSeconds = now()->diffInSeconds($deadline, false);
+                                if ($remainingSeconds > 0) {
+                                    $minutes = floor($remainingSeconds / 60);
+                                    $seconds = $remainingSeconds % 60;
+                                    echo sprintf('%02d:%02d secs remaining', $minutes, $seconds);
+                                } else {
+                                    echo '00:00 secs remaining';
+                                }
+                            } else {
+                                echo 'Time remaining';
+                            }
+                        @endphp
+                    </div>
+                </div>
+            </button>
+            @endif
 
             <!-- Summary Stats -->
             <div class="glass-card rounded-xl px-4 py-3 flex items-center space-x-3">
@@ -225,8 +271,29 @@
                                             </span>
                                         @elseif($charge->status === 'Awaiting Processing')
                                             <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-400/20 text-yellow-400 border border-yellow-400/30">
-                                                Awaiting Processing
+                                                Awaiting Confirmation
                                             </span>
+                                         @elseif($charge->status === 'Preparing Charges')
+                                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-400/20 text-purple-400 border border-purple-400/30">
+                                                Preparing Charges
+                                            </span>
+                                                {{-- <!-- Auto-updating Timer -->
+                                                <div class="text-xs text-orange-400 font-mono" 
+                                                    wire:poll.1s>
+                                                    @php
+                                                        $deadline = \Carbon\Carbon::parse($charge->preparation_started_at)->addHour();
+                                                        $remainingSeconds = now()->diffInSeconds($deadline, false);
+                                                        
+                                                        if ($remainingSeconds > 0) {
+                                                            $minutes = floor($remainingSeconds / 60);
+                                                            $seconds = $remainingSeconds % 60;
+                                                            echo sprintf('%02d:%02d secs', $minutes, $seconds);
+                                                        } else {
+                                                            echo '00:00 secs';
+                                                        }
+                                                    @endphp
+                                                </div>
+                                            </div> --}}
                                         @else
                                             <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-400/20 text-blue-400 border border-blue-400/30">
                                                 Pending
@@ -237,17 +304,17 @@
                                         <div class="flex justify-end space-x-2">
                                             <!-- Edit Button -->
                                             <button wire:click="openEditChargeModal({{ $charge->id }})"
-                                                    @if($charge->status !== 'Pending') disabled @endif
+                                                    @if($charge->status === 'Awaiting Processing' || $charge->status === 'Processed') disabled @endif
                                                     class="px-4 py-2 bg-indigo-800/40 text-indigo-400 rounded-lg hover:bg-indigo-600 transition font-medium 
-                                                           @if($charge->status !== 'Pending') opacity-50 cursor-not-allowed @else cursor-pointer @endif">
+                                                           @if($charge->status === 'Awaiting Processing' || $charge->status === 'Processed') opacity-50 cursor-not-allowed @else cursor-pointer @endif">
                                                 Edit
                                             </button>
                                     
                                             <!-- Delete Button -->
                                             <button wire:click="confirmDelete({{ $charge->id }})"
-                                                    @if($charge->status !== 'Pending') disabled @endif
+                                                    @if($charge->status === 'Awaiting Processing' || $charge->status === 'Processed') disabled @endif
                                                     class="px-4 py-2 bg-red-600/20 text-red-400 rounded-lg hover:bg-red-600/30 transition font-medium 
-                                                           @if($charge->status !== 'Pending') opacity-50 cursor-not-allowed @else cursor-pointer @endif">
+                                                           @if($charge->status === 'Awaiting Processing' || $charge->status === 'Processed') opacity-50 cursor-not-allowed @else cursor-pointer @endif">
                                                 Delete
                                             </button>
                                         </div>
@@ -348,7 +415,7 @@
                 </h2>
                 <p class="text-blue-200 mb-6">
                     You are about to mark <span class="font-bold text-yellow-400">{{ $pendingChargesToPrepareCount }}</span> charges
-                    in <span class="font-bold text-yellow-400">{{ $department->name }}</span> as "Awaiting Processing".
+                    in <span class="font-bold text-yellow-400">{{ $department->name }}</span> as "Preparing Charges".
                     <br><br>
                     <span class="text-sm">Once prepared, these charges cannot be edited or deleted.</span>
                 </p>
@@ -365,6 +432,7 @@
             </div>
         </div>
     @endif
+    </div>
 
     <style>
         .bg-overlay {
@@ -373,6 +441,17 @@
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
+        }
+        .image-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%; /* Change from 144% to 100% */
+            background: rgba(1, 1, 1, 0.2);
+            pointer-events: none;
+            backdrop-filter: blur(8px);
+            z-index: auto;
         }
         
         .glass-card {
@@ -459,6 +538,11 @@
                     setInterval(() => {
                         this.updateTime();
                     }, 1000);
+                    
+                    // Refresh page every 30 seconds to update timers and status
+                    setInterval(() => {
+                        this.$wire.checkIfChargesCanBePrepared();
+                    }, 30000);
                 },
 
                 updateTime() {
@@ -525,4 +609,5 @@
             }
         }
     </script>
+    <div class="image-overlay"></div>
 </div>

@@ -74,9 +74,9 @@ class ManageFamiliesPage extends Component
             'newAccountCode' => 'required|string|max:255|unique:families,account_code',
             // Member Validation (for the Head/User)
             'newMemberName' => 'required|string|max:255',
-            'newMemberEmail' => 'required|string|email|max:255|unique:users,email', // <-- VALIDATED AGAINST USERS
+            'newMemberEmail' => 'nullable|string|email|max:255|unique:users,email', // <-- VALIDATED AGAINST USERS
             // RFID must be unique across all family members
-            'newMemberRfid' => 'required|string|max:255|unique:family_members,rfid_code',
+            'newMemberRfid' => 'nullable|string|max:255|unique:family_members,rfid_code',
         ]);
 
         $defaultPassword = 'cpac2025'; 
@@ -88,7 +88,7 @@ class ManageFamiliesPage extends Component
             // 1. Create the User (The Head of the Family)
             $user = User::create([
                 'name' => $this->newMemberName,
-                'email' => $this->newMemberEmail,
+                'email' => $this->newMemberEmail ?:null,
                 'password' => $hashedPassword,
                 'usertype' => 'faculty', // Based on your FamilyRegister reference
             ]);
@@ -107,8 +107,8 @@ class ManageFamiliesPage extends Component
                 'user_id' => $user->id, // <-- LINKED TO THE NEW USER
                 'family_id' => $family->id,
                 'name' => $this->newMemberName,
-                'email' => $this->newMemberEmail,
-                'rfid_code' => $this->newMemberRfid,
+                'email' => $this->newMemberEmail ?:null,
+                'rfid_code' => $this->newMemberRfid ?:null,
                 'role' => 'head',
                 // Note: The password field in family_members is not needed since the user_id links to the 'users' table which holds the password. 
                 // However, if the family_members table also has a password column, we can set it here for non-user members, 
@@ -265,9 +265,9 @@ class ManageFamiliesPage extends Component
 
             // Add member validation rules
             $validationRules['familyMembers.*.name'] = 'required|string';
-            $validationRules['familyMembers.*.email'] = 'required|email';
+            $validationRules['familyMembers.*.email'] = 'nullable|email';
             $validationRules['familyMembers.*.rfid'] = [
-                'required',
+                'nullable',
                 'string',
                 function ($attribute, $value, $fail) use ($currentMemberIds) {
                     $index = explode('.', $attribute)[1];
@@ -330,8 +330,8 @@ class ManageFamiliesPage extends Component
 
                     $member->update([
                         'name' => $memberData['name'],
-                        'email' => $memberData['email'],
-                        'rfid_code' => $memberData['rfid'],
+                        'email' => !empty(trim($memberData['email'])) ? trim($memberData['email']) : null, // Handle null properly
+                        'rfid_code' => !empty(trim($memberData['rfid'])) ? trim($memberData['rfid']) : null, // Handle null properly
                         'role' => strtolower($memberData['role']),
                     ]);
 
@@ -344,8 +344,8 @@ class ManageFamiliesPage extends Component
                 // Create new member
                 $new = $this->selectedFamily->members()->create([
                     'name' => $memberData['name'],
-                    'email' => $memberData['email'],
-                    'rfid_code' => $memberData['rfid'],
+                    'email' => !empty(trim($memberData['email'])) ? trim($memberData['email']) : null, // Handle null properly
+                    'rfid_code' => !empty(trim($memberData['rfid'])) ? trim($memberData['rfid']) : null, // Handle null properly
                     'role' => strtolower($memberData['role']),
                 ]);
                 $existingIds[] = $new->id;

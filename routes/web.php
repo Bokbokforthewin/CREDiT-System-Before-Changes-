@@ -8,6 +8,7 @@ use App\Livewire\RedirectUser;
 use App\Livewire\Business\Dashboard as BusinessDashboard;
 use App\Livewire\Business\ReportsDashboard as ReportsDashboard;
 use App\Livewire\Admin\Dashboard as CentralAdminDashboard;
+use App\Livewire\Admin\UserManagement as UserManagement;
 use App\Livewire\Business\ManageFamiliesPage as ManageFamiliesPage;
 use App\Livewire\Business\DepartmentManagement as DepartmentManagement;
 use App\Livewire\Business\LimitsAndRestrictions as LimitsAndRestrictions;
@@ -16,6 +17,7 @@ use App\Livewire\Frontdesk\ChargeManagement as ChargeManagement;
 use App\Livewire\Frontdesk\UniversalDashboard;
 use App\Livewire\Family\FamilyDashboard as FamilyDashboard;
 use App\Livewire\Family\EditLimitsAndRestrictions as EditLimitsAndRestrictions;
+use App\Livewire\Family\ManageFamilyMember as ManageFamilyMember;
 
 // Frontdesk Dashboards
 use App\Livewire\Store\Dashboard as StoreDashboard;
@@ -61,6 +63,9 @@ Route::middleware([
     Route::get('/admin/full-charge-view', FullChargeView::class)
     ->name('admin.fullchargeview');
 
+    Route::get('/admin/user-management', UserManagement::class)
+        ->name('admin.usermanagement');
+
     // ✅ Business Office Dashboard
     Route::get('/business/dashboard', BusinessDashboard::class)
         ->name('business.dashboard');
@@ -85,6 +90,9 @@ Route::middleware([
 
     Route::get('family/edit-limits-and-restrictions', EditLimitsAndRestrictions::class)
     ->name('family.editlimitsandrestrictions');
+    
+    Route::get('/family/manage-family-member', ManageFamilyMember::class)
+    ->name('family.managefamilymember');
 
     Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/frontdesk/{department}', UniversalDashboard::class)

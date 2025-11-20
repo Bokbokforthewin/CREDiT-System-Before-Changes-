@@ -1,6 +1,8 @@
-<div class="min-h-screen bg-overlay py-4 sm:py-6 lg:py-8 px-3 sm:px-4 lg:px-8" 
+<div class="min-h-screen bg-overlay py-4 sm:py-6 lg:py-8 px-3 sm:px-4 lg:px-8 relative" 
      x-data="auditManager()" 
      x-init="init()">
+
+     <div class="relative z-10">
 
     <!-- Header Section -->
     <div class="max-w-7xl mx-auto mb-6 sm:mb-8">
@@ -14,7 +16,7 @@
                     </div>
                     <div class="min-w-0 flex-1">
                         <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold text-white mb-1 sm:mb-2 leading-tight">
-                            <span class="text-yellow-400">System Audit Log</span>
+                            <span class="text-yellow-400">System <span class="text-white">Audit Log</span></span>
                         </h1>
                         <p class="text-blue-200 text-base sm:text-lg">Comprehensive history of all critical system actions</p>
                     </div>
@@ -266,6 +268,7 @@
             @endif
         </div>
     </div>
+    </div>
 
     <style>
         .bg-overlay {
@@ -274,6 +277,17 @@
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
+        }
+        .image-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%; /* Change from 144% to 100% */
+            background: rgba(1, 1, 1, 0.2);
+            pointer-events: none;
+            backdrop-filter: blur(8px);
+            z-index: auto;
         }
         
         .glass-card {
@@ -415,4 +429,5 @@
             }
         }
     </script>
+    <div class="image-overlay"></div>
 </div>

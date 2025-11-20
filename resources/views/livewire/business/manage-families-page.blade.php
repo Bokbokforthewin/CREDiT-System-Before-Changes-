@@ -1,6 +1,8 @@
-<div class="min-h-screen bg-overlay py-4 sm:py-6 lg:py-8 px-3 sm:px-4 lg:px-8" 
+<div class="min-h-screen bg-overlay py-4 sm:py-6 lg:py-8 px-3 sm:px-4 lg:px-8 relative" 
      x-data="familyManager()" 
      x-init="init()">
+
+     <div class="relative z-10">
 
      <div class="max-w-7xl mx-auto mb-6 sm:mb-8">
         <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 hover-lift slide-in">
@@ -855,6 +857,7 @@
             </div>
         </div>
     @endif --}}
+    </div>
 
     <style>
         .bg-overlay {
@@ -863,6 +866,17 @@
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
+        }
+        .image-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%; /* Change from 144% to 100% */
+            background: rgba(1, 1, 1, 0.2);
+            pointer-events: none;
+            backdrop-filter: blur(8px);
+            z-index: auto;
         }
         
         .glass-card {
@@ -1021,4 +1035,5 @@
             }
         }
     </script>
+    <div class="image-overlay"></div>
 </div>

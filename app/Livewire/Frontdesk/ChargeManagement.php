@@ -43,6 +43,7 @@ class ChargeManagement extends Component
     public $canPrepareCharges = false;
     public $pendingChargesToPrepareCount = 0;
     public $showPrepareConfirmationModal = false;
+    public $preparingChargesCount = 0;
 
 
     protected $listeners = ['chargeUpdated' => '$refresh', 'chargeDeleted' => '$refresh', 'chargesPrepared' => '$refresh'];
@@ -103,6 +104,14 @@ class ChargeManagement extends Component
                 $charge->status = 'Processed';
             } elseif ($charge->billing_cycle !== null) {
                 $charge->status = 'Awaiting Processing';
+            } elseif ($charge->preparation_started_at !== null) {
+                // Check if within 1-hour preparation window - USE MINUTES for accuracy
+                $minutesSincePreparation = now()->diffInMinutes($charge->preparation_started_at);
+                if ($minutesSincePreparation < 60) {  // 60 minutes = 1 hour
+                    $charge->status = 'Preparing Charges';
+                } else {
+                    $charge->status = 'Awaiting Processing'; // Auto-transition after 1 hour
+                }
             } else {
                 $charge->status = 'Pending';
             }
@@ -112,13 +121,73 @@ class ChargeManagement extends Component
         return $charges;
     }
 
+    // New: Cancel preparation of charges (within 1-hour window)
+    public function cancelChargesPreparation()
+    {
+        DB::transaction(function () {
+            $oneHourAgo = now()->subHour();
+            
+            $chargesToCancel = Charge::where('department_id', $this->department->id)
+                ->whereNotNull('preparation_started_at')
+                ->whereNull('billing_cycle')
+                ->whereNull('processed_at')
+                ->where('preparation_started_at', '>', $oneHourAgo)
+                ->get();
+
+            $canceledCount = Charge::where('department_id', $this->department->id)
+                ->whereNotNull('preparation_started_at')
+                ->whereNull('billing_cycle')
+                ->whereNull('processed_at')
+                ->where('preparation_started_at', '>', $oneHourAgo)
+                ->update([
+                    'preparation_started_at' => null
+                ]);
+
+            // AUDIT: Log the cancellation
+            if ($chargesToCancel->isNotEmpty()) {
+                $referenceCharge = $chargesToCancel->first();
+                
+                $this->logCustomAction(
+                    $referenceCharge,
+                    'charges_preparation_cancelled',
+                    [
+                        'department_id' => $this->department->id,
+                        'department_name' => $this->department->name,
+                        'total_charges_cancelled' => $canceledCount,
+                        'charge_ids' => $chargesToCancel->pluck('id')->toArray(),
+                        'cancelled_by' => Auth::user()->name,
+                    ]
+                );
+            }
+
+            $this->dispatch('notify', 
+                type: 'success',
+                message: "Cancelled preparation for {$canceledCount} charges. They are now back to Pending status."
+            );
+        });
+
+        $this->checkIfChargesCanBePrepared();
+        $this->resetPage();
+    }
+
     // New: Method to count pending charges and update button visibility
     public function checkIfChargesCanBePrepared()
     {
         $this->pendingChargesToPrepareCount = Charge::where('department_id', $this->department->id)
-                                                 ->whereNull('billing_cycle')
-                                                 ->whereNull('processed_at')
-                                                 ->count();
+                                                ->whereNull('preparation_started_at')
+                                                ->whereNull('billing_cycle')
+                                                ->whereNull('processed_at')
+                                                ->count();
+
+        // Count charges in preparation window - USE MINUTES
+        $oneHourAgo = now()->subHour();
+        $this->preparingChargesCount = Charge::where('department_id', $this->department->id)
+                                        ->whereNotNull('preparation_started_at')
+                                        ->whereNull('billing_cycle')
+                                        ->whereNull('processed_at')
+                                        ->where('preparation_started_at', '>', $oneHourAgo)
+                                        ->count();
+                                        
         $this->canPrepareCharges = $this->pendingChargesToPrepareCount > 0;
     }
 
@@ -152,15 +221,17 @@ class ChargeManagement extends Component
 
             // AUDIT: Get charges BEFORE updating them
             $chargesToPrepare = Charge::where('department_id', $this->department->id)
+            ->whereNull('preparation_started_at')
             ->whereNull('billing_cycle')
             ->whereNull('processed_at')
             ->get();
 
             $updatedCount = Charge::where('department_id', $this->department->id)
+                ->whereNull('preparation_started_at')
                 ->whereNull('billing_cycle')
                 ->whereNull('processed_at')
                 ->update([
-                    'billing_cycle' => $currentTime
+                    'preparation_started_at' => $currentTime
                 ]);
 
             // AUDIT: Log the batch preparation
@@ -240,7 +311,11 @@ class ChargeManagement extends Component
             return;
         }
         // Frontdesk staff cannot edit 'Awaiting Processing' or 'Processed' charges
-        if ($charge->status === 'Awaiting Processing' || $charge->status === 'Processed') {
+
+        // Allow editing during preparation window
+        if ($charge->status === 'Preparing Charges') {
+            // Allow editing - this is within 1-hour window
+        } elseif ($charge->status === 'Awaiting Processing' || $charge->status === 'Processed') {
             $this->dispatch('notify', type: 'error', message: 'This charge is already prepared or processed and cannot be edited by Frontdesk staff.');
             return;
         }

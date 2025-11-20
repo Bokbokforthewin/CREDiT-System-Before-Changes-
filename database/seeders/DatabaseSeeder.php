@@ -21,12 +21,12 @@ class DatabaseSeeder extends Seeder
         // ]);
 
         $this->call([
-            DepartmentSeeder::class,
-            FamilySeeder::class,
-            FamilyMemberSeeder::class,
-            MemberDepartmentRuleSeeder::class,
+            // DepartmentSeeder::class,
+            // FamilySeeder::class,
+            // FamilyMemberSeeder::class,
+            // MemberDepartmentRuleSeeder::class,
             AdminSeeder::class,
-            FacultySeeder::class,
+            // FacultySeeder::class,
 
         ]);
     }

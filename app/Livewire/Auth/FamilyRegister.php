@@ -6,12 +6,14 @@ use Livewire\Component;
 use App\Models\User;
 use App\Models\Family;
 use App\Models\FamilyMember;
+use App\Traits\Auditable;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class FamilyRegister extends Component
 {
+    use Auditable;
     public string $name = '';
     public string $email = '';
     public string $password = '';
@@ -26,10 +28,11 @@ class FamilyRegister extends Component
         'password' => 'required|string|min:8|confirmed',
 
         'family_name' => 'required|string|max:255',
-        'account_code' => 'required|string|max:255|unique:families,account_code',
+        // 'account_code' => 'required|string|max:255|unique:families,account_code',
     ];
 
     public function register(){
+        
         $this->validate();
 
         DB::transaction(function () {

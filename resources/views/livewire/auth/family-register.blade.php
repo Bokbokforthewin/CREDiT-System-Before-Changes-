@@ -76,6 +76,8 @@
                             <input type="text" 
                                    id="name" 
                                    wire:model.defer="name"
+                                   required
+                                   autofocus
                                    class="w-full bg-white/10 border border-white/20 rounded-lg py-2 px-3 text-sm text-white placeholder-blue-300 focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400/50 focus:bg-white/20 transition">
                             @error('name')
                                 <div class="flex items-center mt-1">
@@ -93,6 +95,8 @@
                             <input type="email" 
                                    id="email" 
                                    wire:model.defer="email"
+                                   required
+                                   autofocus
                                    class="w-full bg-white/10 border border-white/20 rounded-lg py-2 px-3 text-sm text-white placeholder-blue-300 focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400/50 focus:bg-white/20 transition">
                             @error('email')
                                 <div class="flex items-center mt-1">
@@ -110,6 +114,8 @@
                             <input type="password" 
                                    id="password" 
                                    wire:model.defer="password"
+                                   required
+                                   autofocus
                                    class="w-full bg-white/10 border border-white/20 rounded-lg py-2 px-3 text-sm text-white placeholder-blue-300 focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400/50 focus:bg-white/20 transition"
                                    placeholder="********">
                             @error('password')
@@ -128,6 +134,8 @@
                             <input type="password" 
                                    id="password_confirmation" 
                                    wire:model.defer="password_confirmation"
+                                   required
+                                   autofocus
                                    class="w-full bg-white/10 border border-white/20 rounded-lg py-2 px-3 text-sm text-white placeholder-blue-300 focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400/50 focus:bg-white/20 transition"
                                    placeholder="********">
                         </div>
@@ -148,6 +156,8 @@
                             <input type="text" 
                                    id="family_name" 
                                    wire:model.defer="family_name"
+                                   required
+                                   autofocus
                                    class="w-full bg-white/10 border border-white/20 rounded-lg py-2 px-3 text-sm text-white placeholder-blue-300 focus:border-yellow-400 focus:ring-1 focus:ring-yellow-400/50 focus:bg-white/20 transition">
                             @error('family_name')
                                 <div class="flex items-center mt-1">
@@ -178,7 +188,7 @@
                                 <svg class="w-3 h-3 mr-1 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                 </svg>
-                                This code must be unique and is used for internal tracking.
+                                This code is given by the Business Office (You can leave it blank).
                             </p>
                         </div>
                     </div>
@@ -212,7 +222,7 @@
                 </form>
             </div>
 
-            <div class="mt-4 text-center text-medium font-light text-blue-300">
+            <div class="mt-4 text-center text-xs font-light text-blue-300">
                 <p>CREDiT @ Central Philippine Adventist College</p>
             </div>
         </div>

@@ -1,6 +1,8 @@
-<div class="min-h-screen bg-overlay py-4 sm:py-6 lg:py-8 px-3 sm:px-4 lg:px-8" 
+<div class="min-h-screen bg-overlay py-4 sm:py-6 lg:py-8 px-3 sm:px-4 lg:px-8 relative" 
      x-data="editLimitsManager()" 
      x-init="init()">
+
+     <div class="relative z-10">
 
     <!-- Header Section -->
     <div class="max-w-7xl mx-auto mb-6 sm:mb-8">
@@ -273,6 +275,7 @@
                 <p class="text-blue-300 text-sm">Search for a member or family name above to manage their department rules.</p>
         </div>
     @endif
+    </div>
 </div>
 
     <style>
@@ -282,6 +285,19 @@
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
+            position: relative;
+        }
+
+        .bg-overlay::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(1, 1, 1, 0.2);
+            backdrop-filter: blur(8px);
+            z-index: 0;
         }
         
         .glass-card {
@@ -373,4 +389,5 @@
             }
         }
     </script>
+    <div class="image-overlay"></div>
 </div>
